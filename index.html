@@ -1,0 +1,229 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Library</title><style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    background: linear-gradient(135deg, #1e1e2f, #3a3a5f);
+    color: white;
+}
+
+header {
+    background: #111;
+    text-align: center;
+    padding: 20px;
+    font-size: 30px;
+}
+
+.container {
+    width: 90%;
+    margin: auto;
+    padding: 20px;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 8px;
+    border: none;
+}
+
+input, select {
+    background: #2c2c3e;
+    color: white;
+}
+
+button {
+    background: linear-gradient(to right, #ff7e5f, #feb47b);
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #2c2c3e;
+    margin-top: 20px;
+}
+
+th {
+    background: linear-gradient(to right, #ff7e5f, #ffb347);
+    padding: 12px;
+}
+
+td {
+    padding: 12px;
+    text-align: center;
+}
+
+tr:nth-child(even) {
+    background: #3a3a5f;
+}
+
+tr:hover {
+    background: #4a4a6f;
+}
+
+.available { color: #00ff9c; }
+.not-available { color: #ff4d4d; }
+
+.delete-btn { background: red; }
+.edit-btn { background: orange; }
+
+.book-img {
+    width: 50px;
+    height: 70px;
+    object-fit: cover;
+}
+
+footer {
+    text-align: center;
+    background: #111;
+    padding: 10px;
+    margin-top: 20px;
+}
+</style></head><body><header>📚 Premium Library</header><div class="container"><h3>Add / Edit Book</h3><input type="text" id="title" placeholder="Book Title">
+<input type="text" id="author" placeholder="Author Name">
+<input type="text" id="isbn" placeholder="ISBN">
+<input type="text" id="image" placeholder="Image URL"><select id="status">
+<option>Available</option>
+<option>Not Available</option>
+</select><button onclick="addBook()">Save Book</button>
+
+<input type="text" id="search" placeholder="Search..." onkeyup="searchBook()"><table id="table">
+<thead>
+<tr>
+<th>Cover</th>
+<th>Title</th>
+<th>Author</th>
+<th>ISBN</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table></div><footer>© 2026 Premium Library</footer><script>
+
+let defaultBooks = [
+{title:"The Midnight Library",author:"Matt Haig",isbn:"5001",image:"https://covers.openlibrary.org/b/id/10523338-L.jpg",status:"Available",link:"https://www.google.com/search?q=The+Midnight+Library+book"},
+{title:"The Silent Patient",author:"Alex Michaelides",isbn:"5002",image:"https://covers.openlibrary.org/b/id/9259256-L.jpg",status:"Available",link:"https://www.google.com/search?q=The+Silent+Patient+book"},
+{title:"It Ends With Us",author:"Colleen Hoover",isbn:"5003",image:"https://covers.openlibrary.org/b/id/8370226-L.jpg",status:"Available",link:"https://www.google.com/search?q=It+Ends+With+Us+book"},
+{title:"Verity",author:"Colleen Hoover",isbn:"5004",image:"https://covers.openlibrary.org/b/id/10958376-L.jpg",status:"Available",link:"https://www.google.com/search?q=Verity+book"},
+{title:"The Subtle Art of Not Giving a F*ck",author:"Mark Manson",isbn:"5005",image:"https://covers.openlibrary.org/b/id/8375041-L.jpg",status:"Available",link:"https://www.google.com/search?q=Subtle+Art+of+Not+Giving+a+Fck"},
+{title:"Can't Hurt Me",author:"David Goggins",isbn:"5006",image:"https://covers.openlibrary.org/b/id/11153287-L.jpg",status:"Available",link:"https://www.google.com/search?q=Cant+Hurt+Me+book"},
+{title:"Deep Work",author:"Cal Newport",isbn:"5007",image:"https://covers.openlibrary.org/b/id/9252001-L.jpg",status:"Available",link:"https://www.google.com/search?q=Deep+Work+book"},
+{title:"Start With Why",author:"Simon Sinek",isbn:"5008",image:"https://covers.openlibrary.org/b/id/8231991-L.jpg",status:"Available",link:"https://www.google.com/search?q=Start+With+Why+book"},
+{title:"Zero to One",author:"Peter Thiel",isbn:"5009",image:"https://covers.openlibrary.org/b/id/8231856-L.jpg",status:"Not Available",link:"https://www.google.com/search?q=Zero+to+One+book"},
+{title:"Do Epic Shit",author:"Ankur Warikoo",isbn:"5010",image:"https://covers.openlibrary.org/b/id/12618267-L.jpg",status:"Available",link:"https://www.google.com/search?q=Do+Epic+Shit+book"},
+{title:"The Psychology of Money",author:"Morgan Housel",isbn:"5011",image:"https://covers.openlibrary.org/b/id/10521270-L.jpg",status:"Available",link:"https://www.google.com/search?q=Psychology+of+Money+book"},
+{title:"Ikigai",author:"Hector Garcia",isbn:"5012",image:"https://covers.openlibrary.org/b/id/9251996-L.jpg",status:"Available",link:"https://www.google.com/search?q=Ikigai+book"},
+{title:"Atomic Habits",author:"James Clear",isbn:"5013",image:"https://covers.openlibrary.org/b/id/10594765-L.jpg",status:"Available",link:"https://www.google.com/search?q=Atomic+Habits+book"}
+];
+
+let books = JSON.parse(localStorage.getItem("books")) || defaultBooks;
+let editIndex = -1;
+
+function displayBooks() {
+let tbody = document.querySelector("#table tbody");
+tbody.innerHTML = "";
+
+books.forEach((book, index) => {
+tbody.innerHTML += `
+<tr onclick="openBook('${book.link}')" style="cursor:pointer;">
+<td><img src="${book.image}" class="book-img"></td>
+<td>${book.title}</td>
+<td>${book.author}</td>
+<td>${book.isbn}</td>
+<td class="${book.status === 'Available' ? 'available' : 'not-available'}">${book.status}</td>
+
+<td onclick="event.stopPropagation()">
+<button class="edit-btn" onclick="editBook(${index})">Edit</button>
+<button class="delete-btn" onclick="deleteBook(${index})">Delete</button>
+</td>
+</tr>`;
+});
+}
+
+function openBook(link) {
+window.open(link, "_blank");
+}
+
+function addBook() {
+let title = document.getElementById("title").value.trim();
+let author = document.getElementById("author").value.trim();
+let isbn = document.getElementById("isbn").value.trim();
+let image = document.getElementById("image").value.trim();
+let status = document.getElementById("status").value;
+
+if (!title || !author || !isbn) {
+    alert("Fill all fields!");
+    return;
+}
+
+let link = "https://www.google.com/search?q=" + title.replace(/ /g, "+") + "+book";
+
+let duplicate = books.some((b, i) => b.isbn === isbn && i !== editIndex);
+if (duplicate) {
+    alert("ISBN already exists!");
+    return;
+}
+
+let book = { title, author, isbn, image, status, link };
+
+if (editIndex === -1) {
+    books.push(book);
+} else {
+    books[editIndex] = book;
+    editIndex = -1;
+}
+
+localStorage.setItem("books", JSON.stringify(books));
+clearForm();
+displayBooks();
+}
+
+function editBook(index) {
+let b = books[index];
+
+document.getElementById("title").value = b.title;
+document.getElementById("author").value = b.author;
+document.getElementById("isbn").value = b.isbn;
+document.getElementById("image").value = b.image;
+document.getElementById("status").value = b.status;
+
+editIndex = index;
+}
+
+function deleteBook(index) {
+books.splice(index, 1);
+localStorage.setItem("books", JSON.stringify(books));
+displayBooks();
+}
+
+function clearForm() {
+document.getElementById("title").value = "";
+document.getElementById("author").value = "";
+document.getElementById("isbn").value = "";
+document.getElementById("image").value = "";
+}
+
+function searchBook() {
+let input = document.getElementById("search").value.toLowerCase();
+let rows = document.querySelectorAll("#table tbody tr");
+
+rows.forEach(row => {
+row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none";
+});
+}
+
+displayBooks();
+
+</script></body>
+</html>
